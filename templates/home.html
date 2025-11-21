@@ -1,0 +1,248 @@
+{% load static %}
+{% load rupees %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecurePay - Home</title>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+
+        body {
+            margin: 0;
+            font-family: 'Poppins', sans-serif;
+            background: url("{% static 'images/securepay.jpg' %}") no-repeat center center fixed;
+            background-size: cover;
+            min-height: 100vh;
+            color: white;
+        }
+
+        .navbar {
+            padding: 18px 40px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.25);
+        }
+
+        .logo {
+            font-size: 26px;
+            font-weight: 600;
+        }
+
+        .nav-links a {
+            color: white;
+            margin-left: 25px;
+            font-size: 16px;
+            text-decoration: none;
+        }
+
+        .nav-links a:hover {
+            opacity: 0.8;
+        }
+
+        .container {
+            text-align: center;
+            margin-top: 120px;
+            backdrop-filter: blur(6px);
+            background: rgba(255,255,255,0.15);
+            padding: 25px;
+            width: 80%;
+            max-width: 600px;
+            border-radius: 15px;
+            margin-left: auto;
+            margin-right: auto;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            font-size: 38px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        p {
+            font-size: 20px;
+            opacity: 0.9;
+        }
+
+        .upi-box {
+            background: rgba(0,0,0,0.35);
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 22px;
+            font-weight: 700;
+            margin-top: 18px;
+            display: inline-block;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+
+        .copy-btn {
+            margin-top: 10px;
+            padding: 10px 18px;
+            background: rgba(255,255,255,0.25);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .copy-btn:hover {
+            background: rgba(255,255,255,0.35);
+        }
+
+        .qr-wrapper {
+            margin-top: 25px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .qr-wrapper img {
+            width: 220px;
+            height: 220px;
+            background: white;
+            padding: 12px;
+            border-radius: 12px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 25px;
+            background: linear-gradient(135deg, #00c6ff, #0072ff);
+            color: white;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.4);
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        /* HISTORY TABLE */
+        .history-box {
+            margin-top: 40px;
+            text-align: left;
+            background: rgba(0,0,0,0.25);
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+        }
+
+        table {
+            width: 100%;
+            color: white;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th, td {
+            padding: 8px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+
+        th {
+            text-align: left;
+            font-weight: 600;
+        }
+    </style>
+
+</head>
+<body>
+
+    <div class="navbar">
+        <div class="logo">SecurePay</div>
+        <div class="nav-links">
+            {% if user.is_authenticated %}
+                <a href="/accounts/logout/">Logout</a>
+            {% else %}
+                <a href="/accounts/login/">Login</a>
+                <a href="/accounts/register/">Register</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>Welcome to SecurePay</h1>
+
+        {% if user.is_authenticated %}
+            <p>Hello, <strong>{{ user.username }}</strong> 👋<br>You are securely logged in.</p>
+
+            <p>Your UPI ID:</p>
+            <div class="upi-box">{{ request.session.upi_id }}</div>
+
+            <!-- Copy button -->
+            <button class="copy-btn" onclick="copyUPI()">Copy UPI ID</button>
+
+            <!-- QR centered -->
+            {% if request.session.upi_qr %}
+            <div class="qr-wrapper">
+                <img src="{{ request.session.upi_qr }}" alt="UPI QR Code">
+            </div>
+            {% endif %}
+
+            <!-- Shop button -->
+            <a href="/shop/" class="btn">Go to Shop</a>
+
+            <!-- HISTORY SECTION -->
+            <div class="history-box">
+                <h2>Transaction History</h2>
+
+                {% if user.transactions.all %}
+                    <table>
+                        <tr>
+                            <th>Date</th>
+                            <th>Product</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                        </tr>
+
+                        {% for t in user.transactions.all %}
+                        <tr>
+                            <td>{{ t.timestamp|date:"d M Y, H:i" }}</td>
+                            <td>{{ t.product_name }}</td>
+
+                            <!-- FIXED AMOUNT FORMAT -->
+                            <td>₹{{ t.amount_cents|rupees }}</td>
+
+                            <td>{{ t.paid|yesno:"Paid,Pending" }}</td>
+                        </tr>
+                        {% endfor %}
+
+                    </table>
+                {% else %}
+                    <p>No transactions yet.</p>
+                {% endif %}
+            </div>
+
+            <a href="/accounts/logout/" class="btn">Logout</a>
+
+        {% else %}
+            <p>Your trusted payment and security companion.</p>
+            <a href="/accounts/login/" class="btn">Login</a>
+            <a href="/accounts/register/" class="btn" style="margin-left: 10px;">Register</a>
+        {% endif %}
+    </div>
+
+<script>
+function copyUPI() {
+    const upi = "{{ request.session.upi_id|escapejs }}";
+    navigator.clipboard.writeText(upi);
+    alert("UPI ID copied!");
+}
+</script>
+
+</body>
+</html>
+
+
